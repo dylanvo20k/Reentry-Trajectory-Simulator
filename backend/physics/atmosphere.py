@@ -86,7 +86,7 @@ def standard_atmosphere(altitude_km):
         P = P_base * math.exp(exponent)
     else:  # Gradient layer
         P_base = _get_pressure_at_layer_base(h_base)
-        exponent = -G0 / (R_GAS * L * KM_TO_M)
+        exponent = -G0 / (R_GAS * L / KM_TO_M)
         P = P_base * (T / T_base) ** exponent
     
     # Density from ideal gas law
@@ -123,7 +123,7 @@ def _get_pressure_at_layer_base(h_base):
                 P = P * math.exp(exponent)
             else:  # Gradient
                 T_t = T_b + L * (h_t - h_b)
-                exponent = -G0 / (R_GAS * L * KM_TO_M)
+                exponent = -G0 / (R_GAS * L / KM_TO_M)
                 P = P * (T_t / T_b) ** exponent
         elif layer['h_base'] < h_base <= layer['h_top']:
             h_b = layer['h_base']
@@ -135,7 +135,7 @@ def _get_pressure_at_layer_base(h_base):
                 P = P * math.exp(exponent)
             else:  # Gradient
                 T = T_b + L * (h_base - h_b)
-                exponent = -G0 / (R_GAS * L * KM_TO_M)
+                exponent = -G0 / (R_GAS * L / KM_TO_M)
                 P = P * (T / T_b) ** exponent
             break
     

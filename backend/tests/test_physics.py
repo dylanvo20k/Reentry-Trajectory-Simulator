@@ -30,6 +30,7 @@ def test_atmosphere():
     # Test at 50 km
     atm_50 = standard_atmosphere(50)
     print(f"50 km density: {atm_50['density']:.6f} kg/m³ (expected ~0.001)")
+    assert abs(atm_50['density'] - 0.001) < 1e-4, "50 km density incorrect"
     
     # Test at 100 km (edge of space)
     atm_100 = standard_atmosphere(100)
@@ -74,8 +75,8 @@ def test_heating():
     print(f"  Convective: {heating['convective']:.1f} W/cm²")
     print(f"  Radiative: {heating['radiative']:.1f} W/cm²")
     
-    # Heating should be in reasonable range (100-1000 W/cm² for typical reentry)
-    assert 50 < heating['total'] < 2000, "Heating value unreasonable"
+    # Expect tens of W/cm² at these conditions
+    assert 10 < heating['total'] < 200, "Heating value unreasonable"
     
     print("Heating tests passed")
 

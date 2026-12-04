@@ -103,7 +103,6 @@ def integrate_trajectory(initial_state, vehicle, max_time=MAX_TIME, dt_output=1.
 def compute_trajectory_metrics(result, vehicle):
     """
     Calculate key trajectory metrics from integration result.
-    Uses NaN-based filtering to remove numerical artifacts.
     
     Args:
         result: Integration result dict
@@ -151,27 +150,10 @@ def compute_trajectory_metrics(result, vehicle):
                     vehicle['nose_radius'],
                     method='chapman'
                 )
-                heat_val = heating['total']
-                
-                # Filter unphysical heating spikes
-                if heat_val > 200.0:
-                    print(f"WARNING: Heating spike filtered: t={time[i]:.1f}s, {heat_val:.1f} W/cm²")
-                    heating_rate[i] = np.nan
-                elif rho > 0.1 and v > 3000:
-                    print(f"WARNING: Unphysical state filtered: rho={rho:.3f}, v={v:.0f}, h={h:.1f}km")
-                    heating_rate[i] = np.nan
-                else:
-                    heating_rate[i] = heat_val
+                heating_rate[i] = heating['total']
             
             # G-load calculation
-            g_val = compute_gload(state[i], vehicle)
-            
-            # Filter unrealistic g-loads
-            if g_val > 9.0:
-                print(f"WARNING: G-load filtered: t={time[i]:.1f}s, {g_val:.1f}g")
-                g_load[i] = np.nan
-            else:
-                g_load[i] = g_val
+            g_load[i] = compute_gload(state[i], vehicle)
             
             # Flight path angle
             flight_path_angle[i] = compute_flight_path_angle(state[i])
