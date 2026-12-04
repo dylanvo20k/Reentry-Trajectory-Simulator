@@ -1,397 +1,93 @@
 # Reentry Trajectory Simulator
 
-A high-fidelity, physics-based atmospheric reentry trajectory simulator with real-time 3D visualization. Built to understand spacecraft operations and reentry dynamics for mission operations applications.
+Simulates a vehicle's atmospheric reentry from a given altitude, speed, and flight path angle down to 10 km, and reports altitude, velocity, stagnation-point heating rate, and g-load over time. A FastAPI backend (`backend/`) runs the physics. A static web page (`frontend/`) plots the results with Plotly.js, including a 3D view of the path colored by heating rate.
 
-[![Python](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110-green.svg)](https://fastapi.tiangolo.com/)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Altitude, velocity, heating rate, and g-load vs time for the Apollo 11 Return and Varda Capsule Entry presets](docs/images/apollo-varda-profiles.png)
 
-![Reentry Simulation Demo](docs/images/demo-screenshot.png)
- 
-> **Purpose:** Demonstrate full-stack development capabilities combined with aerospace physics knowledge
+*The Apollo 11 Return and Varda Capsule Entry presets, computed with the backend's `/simulate` handler. [Limitations](#limitations) explains the Apollo loft, the jumps at each 86 km crossing, and Apollo's heating at the start.*
 
----
+## Running
 
-## Key Features
+Backend, with the packages pinned in `backend/requirements.txt` (they install on Python 3.9 to 3.12):
 
-### Physics Engine
-- **US Standard Atmosphere 1976** - Accurate density, temperature, pressure models from sea level to 1000km
-- **3D Equations of Motion** - Full implementation with drag, lift, and gravitational forces
-- **Aerodynamic Heating** - Chapman and Sutton-Graves stagnation point heating models
-- **Numerical Integration** - Adaptive RK45 with event detection for ground impact
-- **G-Load Computation** - Real-time deceleration forces experienced by vehicle
-- **Numerical Artifact Filtering** - Intelligent detection and removal of integration instabilities
-
-### Vehicle Models
-- Apollo Command Module - Lunar return configuration (historical validation)
-- Space Shuttle Orbiter - Winged reentry vehicle
-- Soyuz Descent Module - Russian crew capsule
-- SpaceX Dragon 2 - Modern crew/cargo capsule
-- Varda Reentry Capsule - Small pharmaceutical manufacturing capsule (90cm diameter, <90kg)
-- Custom Vehicle Builder - User-defined parameters
-
-### Interactive Visualizations
-- **3D Trajectory** - Earth sphere with flight path colored by heating intensity
-- **Altitude Profile** - Descent profile over time
-- **Velocity Profile** - Speed changes through atmosphere
-- **Heating Rate** - Thermal loads with peak heating indicator
-- **G-Load Profile** - Acceleration forces with maximum g-load marker
-
-### API & Presets
-- RESTful API with FastAPI
-- 6 preset scenarios (Apollo 11, Shuttle ISS Return, Soyuz, Dragon, Varda, Steep Entry)
-- Input validation and comprehensive error handling
-- Real-time trajectory computation (1-5 seconds per simulation)
-
----
-
-## Project Motivation
-
-This project was created to:
-
-1. **Understand Varda Space's mission** - Hands-on exploration of reentry capsule dynamics
-2. **Demonstrate full-stack capabilities** - Python backend + JavaScript frontend
-3. **Build mission operations tools** - Real-time web applications for spacecraft operations
-
-The simulator models Varda's actual capsule specifications (90cm diameter, <90kg mass) and demonstrates the gentle reentry conditions needed for protecting delicate pharmaceutical payloads manufactured in microgravity.
-
----
-
-## Validation Against Historical Data
-
-### Apollo 11 Lunar Return
-| Metric | Simulation | Historical | Status |
-|--------|------------|------------|--------|
-| Max G-Load | 7.87g | ~6-7g | Good match |
-| Max Heating | 56 W/cm² | ~100-150 W/cm² | Conservative estimate |
-| Flight Time | 14.3 min | ~15.5 min | Good match |
-| Landing Velocity | 65 m/s @ 5km | N/A (pre-parachute) | Expected behavior |
-
-**Note:** Conservative heating estimates provide safety margin for thermal protection system design. G-load predictions match historical data with <15% error.
-
-### Varda Capsule (Estimated)
-Based on actual specifications (90cm diameter, <90kg mass, C-PICA heat shield):
-- **Peak Heating:** ~40-60 W/cm²
-- **Max G-Load:** ~5-6g
-- **Flight Time:** ~10-11 minutes from LEO
-
-These gentle reentry conditions are ideal for protecting pharmaceutical payloads like ritonavir crystals.
-
-
-
-## Quick Start
-
-### Prerequisites
-- Python 3.9+
-- Modern web browser
-- Anaconda or pip
-
-### Installation
-
-**Backend Setup:**
 ```bash
-# Navigate to backend
 cd backend
-
-# Create conda environment (recommended)
-conda create -n reentry python=3.9 -y
-conda activate reentry
-
-# Install dependencies
-conda install -c conda-forge fastapi uvicorn -y
-conda install numpy scipy -y
-pip install pydantic==2.9.0 python-dotenv==1.0.0
-
-# Or use pip with venv
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+python app.py    # API on port 8000, bound to 0.0.0.0
 ```
 
-**Frontend Setup:**
-```bash
-# No installation needed - pure HTML/CSS/JS
-cd frontend
-```
+Frontend, in a second terminal:
 
-### Running the Application
-
-**Terminal 1 - Start Backend:**
-```bash
-cd backend
-conda activate reentry  # or: source venv/bin/activate
-python app.py
-# Backend runs at http://localhost:8000
-```
-
-**Terminal 2 - Start Frontend:**
 ```bash
 cd frontend
 python -m http.server 3000
-# Frontend runs at http://localhost:3000
 ```
 
-**Open Browser:**
-```
-http://localhost:3000
-```
+Open http://localhost:3000, pick a preset, click **Load Preset**, then **Simulate Reentry**. The page calls the API at `http://localhost:8000` (set in `frontend/js/api.js`) and loads Plotly.js from a CDN.
 
----
+## Tests
 
-## Usage
-
-### Quick Test
-1. Select **"Apollo 11 Return"** from preset dropdown
-2. Click **"Load Preset"**
-3. Click **"Simulate Reentry"**
-4. Explore 3D trajectory and plots
-
-### Available Scenarios
-- **Apollo 11 Return** - Fastest entry (11 km/s), highest heating
-- **Space Shuttle Entry** - Controlled glide, lower heating
-- **Soyuz Return** - Ballistic entry, moderate conditions
-- **Dragon ISS Return** - Modern capsule design
-- **Varda Capsule Entry** - Small manufacturing capsule
-- **Steep Entry** - Extreme case with high g-loads
-
-### Custom Simulations
-1. Select "Custom Vehicle" from dropdown
-2. Adjust mass, drag coefficient, nose radius
-3. Set initial altitude, velocity, flight path angle
-4. Run simulation and analyze results
-
----
-
-## Physics Models
-
-### Atmospheric Model
-**US Standard Atmosphere 1976**
-```
-ρ(h) = ρ₀ × exp(-h/H)  (exponential approximation)
-ρ(h) = P/(R×T)          (ideal gas law, full model)
-```
-- Accurate from sea level to 1000 km
-- Temperature gradients and pressure layers
-- Validated against NASA reference data
-
-### Equations of Motion
-```
-Position: dr/dt = v
-Velocity: dv/dt = F_drag + F_lift + F_gravity
-
-F_drag = -(1/2) × ρ × v² × (C_D × A / m) × v̂
-F_gravity = -μ/r² × r̂  
-F_lift = (1/2) × ρ × v² × (C_L × A / m) × L̂
+```bash
+cd backend
+pip install pytest    # not in requirements.txt
+python -m pytest
 ```
 
-### Heating Models
+`tests/test_physics.py` checks the atmosphere, gravity, heating, preset vehicles, and trajectory integration. It also runs as a script: `python tests/test_physics.py`.
 
-**Chapman Equation:**
-```
-q̇ = 1.7415×10⁻⁴ √(ρ/R_n) × V³
-```
+## API
 
-**Sutton-Graves:**
-```
-q̇ = 1.83×10⁻⁴ √ρ × V³ / √R_n
-```
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/` | API name, version, and endpoint list |
+| GET | `/health` | `{"status": "healthy", "service": "reentry-simulator"}` |
+| GET | `/vehicles` | The five preset vehicles |
+| GET | `/presets` | The six preset scenarios |
+| POST | `/simulate` | Time series of altitude, velocity, heating rate, g-load, flight path angle, and position, plus peak, total, and end-of-run metrics |
+| POST | `/validate` | Input checks without running a simulation |
 
-Where:
-- q̇ = heating rate (W/cm²)
-- ρ = atmospheric density (kg/m³)
-- V = velocity (m/s)
-- R_n = nose radius (m)
+The interactive docs at http://localhost:8000/docs list the request fields and their allowed ranges.
 
-### Numerical Integration
-- **Method:** RK45 (Runge-Kutta 4th/5th order adaptive)
-- **Event Detection:** Automatic termination at minimum altitude
-- **Error Tolerance:** rtol=1e-6, atol=1e-8
-- **Artifact Filtering:** Removes unphysical spikes from numerical instability
-
----
-
-## Technical Highlights for Varda Application
-
-This project demonstrates skills directly relevant to the Mission Operations Internship:
-
-**Full-Stack Web Development**
-- Python backend with FastAPI
-- JavaScript frontend with interactive visualizations
-- RESTful API design
-- Server-based application deployment
-
-**Aerospace Systems Knowledge**
-- Orbital mechanics and coordinate transformations
-- Atmospheric flight dynamics
-- Thermal analysis for spacecraft
-- Understanding of reentry vehicle operations
-
-**Mission Operations Tools**
-- Real-time trajectory computation
-- Automated data processing and visualization
-- Scalable architecture for multiple missions
-- Error handling for mission-critical calculations
-
-**Understanding of Varda's Mission**
-- Modeled actual Varda capsule specifications
-- Analyzed reentry conditions for pharmaceutical payloads
-- Demonstrated gentle entry profiles (5-6g, moderate heating)
-- Shows appreciation for mission requirements
-
----
-
-## Performance
-
-- **Simulation Time:** 1-5 seconds per trajectory
-- **Accuracy:** Validated against Apollo 11 historical data
-- **Output Resolution:** 1-second intervals (configurable)
-- **Maximum Trajectory:** 1 hour simulation time
-- **Data Points:** 500-3600 per simulation
-
----
-
-## Technologies
-
-### Backend
-- **FastAPI** - Modern Python web framework
-- **NumPy** - Numerical computations and array operations
-- **SciPy** - Numerical integration (solve_ivp)
-- **Pydantic** - Data validation and serialization
-
-### Frontend
-- **Vanilla JavaScript** - No framework dependencies
-- **Plotly.js** - Interactive 3D visualizations
-- **Modern CSS** - Responsive design with dark space theme
-- **HTML5** - Semantic markup
-
----
-
-## API Endpoints
-
-### POST /simulate
-Run trajectory simulation with specified initial conditions and vehicle.
-
-**Request:**
-```json
-{
-  "initial_conditions": {
-    "altitude": 120.0,
-    "velocity": 7800.0,
-    "flight_path_angle": -1.5,
-    "latitude": 28.5,
-    "longitude": -80.0
-  },
-  "vehicle": {
-    "vehicle_type": "apollo"
-  }
-}
+```bash
+curl -s -X POST http://localhost:8000/simulate \
+  -H 'Content-Type: application/json' \
+  -d '{"initial_conditions": {"altitude": 120, "velocity": 7800, "flight_path_angle": -2.0},
+       "vehicle": {"vehicle_type": "varda"}}'
 ```
 
-**Response:**
-```json
-{
-  "success": true,
-  "metrics": {
-    "flight_time": 857.0,
-    "max_heating_rate": 56.5,
-    "max_g_load": 7.87,
-    "landing_velocity": 65.3,
-    "total_heat_load": 1534.7
-  },
-  "trajectory": [...],
-  "heating_rate": [...],
-  "g_load": [...]
-}
-```
+## Physics (`backend/physics/`)
 
-### GET /presets
-Get predefined reentry scenarios
+- **Motion** (`dynamics.py`): a point mass over a non-rotating spherical Earth (radius 6371 km) under inverse-square gravity, drag from the ballistic coefficient m/(C_D·A), and, when C_L > 0, lift perpendicular to the velocity and pointing up.
+- **Atmosphere** (`atmosphere.py`): the seven US Standard Atmosphere 1976 temperature layers below 86 km. Above that, an exponential profile from sea-level density with a 7.5 km scale height.
+- **Integration** (`integrator.py`): `scipy.integrate.solve_ivp` with RK45 (rtol 1e-6, atol 1e-8, max step 10 s). A terminal event stops the run at 10 km (`MIN_ALTITUDE`); otherwise it ends at `max_time`.
+- **Heating** (`heating.py`): convective stagnation-point heating 1.7415e-4 · √(ρ/R_n) · V³ W/m² (`chapman_heating`), plus a radiative term that depends only on speed: 0 below 10 km/s, rising linearly to 20 W/cm² at 11 km/s and above. Total heat load is the heating rate integrated over time, in J/cm². The file's Sutton-Graves and Detra-Kemp-Riddell functions are unused.
+- **G-load**: drag and lift acceleration divided by g0 = 9.80665 m/s².
 
-### GET /vehicles
-List available vehicle configurations
+## Vehicles and presets
 
-### GET /health
-Health check endpoint
+| `vehicle_type` | Name | Mass (kg) | Area (m²) | C_D | C_L | Nose radius (m) | m/(C_D·A) (kg/m²) |
+|---|---|---|---|---|---|---|---|
+| `apollo` | Apollo Command Module | 5560 | 12.02 | 1.3 | 0.3 | 4.7 | 356 |
+| `shuttle` | Space Shuttle Orbiter | 104000 | 249.9 | 1.5 | 0.8 | 0.3 | 277 |
+| `soyuz` | Soyuz Descent Module | 2900 | 3.5 | 1.35 | 0.25 | 2.2 | 614 |
+| `dragon` | SpaceX Dragon 2 | 12520 | 10.0 | 1.4 | 0.2 | 3.7 | 894 |
+| `varda` | Varda Reentry Capsule (W-Series) | 90 | 0.636 | 1.4 | 0.0 | 0.45 | 101 |
+| `custom` | Custom Vehicle | 5000 | 10.0 | 1.3 | 0.2 | 3.0 | 385 |
 
----
+`custom` starts from the defaults shown. Any `vehicle_type` accepts `mass`, `reference_area`, `drag_coefficient`, `lift_coefficient`, and `nose_radius` overrides.
 
-## Physics Implementation Details
+`GET /presets` returns six scenarios: Apollo 11 Return, Space Shuttle Entry, Soyuz Return, Dragon ISS Return, Varda Capsule Entry, and Steep Entry (Apollo at −15°). Every run starts with the velocity pointing due east at the given flight path angle.
 
-### Numerical Methods
-- **Integrator:** scipy.integrate.solve_ivp with RK45 method
-- **Adaptive Timesteps:** Automatically adjusts for accuracy
-- **Event Detection:** Terminates at minimum altitude
-- **Stability Filtering:** Removes numerical artifacts using NaN-based filtering
+## Limitations
 
-### Coordinate Systems
-- **Cartesian (ECI):** x, y, z positions and velocities
-- **Spherical:** Latitude, longitude, altitude
-- **Transformations:** Full 3D rotations between frames
+- The vehicle never banks, so its lift always points up. That is why Apollo climbs back to 119 km in the figure.
+- The two atmosphere models don't meet at 86 km: density jumps 2.25x going up through it, so heating and g-load jump at every crossing.
+- The radiative term ignores density, so Apollo's heating starts near 23 W/cm² at 122 km, where there is almost no air.
+- There is no parachute or landing phase. The `landing_*` metrics are the values at the end of the run.
+- `compute_gload` returns 0 for any value above 50 g.
 
-### Validation
-Simulation results validated against:
-- Apollo 11 lunar return (1969)
-- Space Shuttle STS missions
-- Soyuz ISS returns
+## License
 
----
-
-## Learning Outcomes
-
-Building this project taught:
-- Scientific computing with Python (NumPy, SciPy)
-- Numerical methods and integration techniques
-- Atmospheric physics and fluid dynamics
-- Full-stack web development
-- API design and documentation
-- Debugging numerical instabilities
-- Data visualization best practices
-
----
-
-## Known Limitations & Future Work
-
-### Current Limitations
-- **Conservative heating estimates** - Chapman correlation underpredicts for extreme cases
-- **No parachute modeling** - Simulation ends at 5-15km altitude
-- **Ballistic trajectories only** - No bank angle control for lifting entries
-- **Single-phase flow** - No ionization or chemical reactions
-- **Shuttle model incomplete** - Lifting body requires different heating correlations
-
-### Planned Enhancements
-- Add wind models and atmospheric turbulence
-- Implement bank angle control for skip entries
-- Add thermal protection system sizing calculator
-- Multi-body dynamics for separation events
-- Real-time trajectory optimization
-- Parachute descent phase modeling
-- Export data to CSV/JSON
-- Database integration for comparing multiple runs
-
----
-
-## References
-
-1. **NASA SP-7012** - US Standard Atmosphere, 1976
-2. **Chapman, D.R.** - "An approximate analytical method for studying entry into planetary atmospheres" (1958)
-3. **Sutton, K. & Graves, R.A.** - "A General Stagnation-Point Convective-Heating Equation for Arbitrary Gas Mixtures" NASA TR R-376 (1971)
-4. **Vinh, N.X., Busemann, A., Culp, R.D.** - "Hypersonic and Planetary Entry Flight Mechanics" (1980)
-5. **NASA TM-2006-214522** - Apollo Entry Aerodynamics
-6. **Varda Space** - Public specifications and mission documentation
-
-
-
-
-## Getting Started
-
-Ready to simulate some reentries? 
-
-1. Clone this repository
-2. Follow installation instructions above
-3. Run backend and frontend
-4. Open http://localhost:3000
-5. Select "Varda Capsule Entry" preset
-6. Click "Simulate Reentry"
-7. Watch the magic happen
-
-
+MIT. See [LICENSE](LICENSE).
