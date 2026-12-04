@@ -1,10 +1,10 @@
 """
 Numerical integration for reentry trajectory simulation.
-Implements RK4 and uses scipy.integrate.solve_ivp for adaptive integration.
+Uses scipy.integrate.solve_ivp (RK45) for adaptive integration.
 """
 
 import numpy as np
-from scipy.integrate import solve_ivp
+from scipy.integrate import solve_ivp, trapezoid
 import math
 from .constants import R_EARTH, KM_TO_M, M_TO_KM, MIN_ALTITUDE, MAX_TIME
 from .dynamics import compute_derivatives, latlon_from_cartesian
@@ -200,7 +200,7 @@ def compute_trajectory_metrics(result, vehicle):
     try:
         valid_mask = ~np.isnan(heating_rate)
         if np.any(valid_mask):
-            total_heat = np.trapz(heating_rate[valid_mask], time[valid_mask])
+            total_heat = trapezoid(heating_rate[valid_mask], time[valid_mask])
         else:
             total_heat = 0.0
     except:

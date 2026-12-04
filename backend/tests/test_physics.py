@@ -3,9 +3,11 @@ Physics validation tests for reentry simulation.
 Tests atmospheric models, heating, and trajectory integration.
 """
 
+import os
 import sys
-sys.path.append('..')
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 
+from physics.constants import MIN_ALTITUDE
 from physics.atmosphere import standard_atmosphere, exponential_density, get_density
 from physics.heating import chapman_heating, total_heating
 from physics.dynamics import gravitational_acceleration, drag_acceleration
@@ -139,22 +141,17 @@ def test_simple_trajectory():
         dt_output=10.0   # 10 second intervals
     )
     
-    if result['success']:
-        print(f"Trajectory integration successful")
-        print(f"Flight time: {result['time'][-1]:.1f} seconds ({result['time'][-1]/60:.1f} minutes)")
-        print(f"Final altitude: {result['altitude'][-1]:.3f} km")
-        print(f"Final velocity: {result['velocity'][-1]:.1f} m/s")
-        print(f"Data points: {len(result['time'])}")
-        
-        # Sanity checks
-        assert result['time'][-1] > 0, "No time elapsed"
-        assert result['altitude'][-1] < 1, "Did not reach ground"
-        assert len(result['time']) > 10, "Too few data points"
-    else:
-        print(f"Integration failed: {result['message']}")
-        return False
-    
-    return True
+    assert result['success'], f"Integration failed: {result['message']}"
+    print(f"Trajectory integration successful")
+    print(f"Flight time: {result['time'][-1]:.1f} seconds ({result['time'][-1]/60:.1f} minutes)")
+    print(f"Final altitude: {result['altitude'][-1]:.3f} km")
+    print(f"Final velocity: {result['velocity'][-1]:.1f} m/s")
+    print(f"Data points: {len(result['time'])}")
+
+    # Sanity checks (integration stops at MIN_ALTITUDE; output is every 10 s)
+    assert result['time'][-1] > 0, "No time elapsed"
+    assert result['altitude'][-1] < MIN_ALTITUDE + 1, "Did not descend to MIN_ALTITUDE"
+    assert len(result['time']) > 10, "Too few data points"
 
 
 def test_extreme_conditions():
@@ -203,9 +200,8 @@ def run_all_tests():
         test_gravity()
         test_heating()
         test_vehicle_models()
-        
-        if test_simple_trajectory():
-            test_extreme_conditions()
+        test_simple_trajectory()
+        test_extreme_conditions()
         
         print("\n" + "="*60)
         print("ALL TESTS PASSED")

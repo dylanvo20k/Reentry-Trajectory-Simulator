@@ -4,7 +4,7 @@ All heating returned in W/cm².
 """
 
 import math
-import numpy as np
+from scipy.integrate import trapezoid
 
 
 def chapman_heating(velocity_ms, density_kgm3, nose_radius_m):
@@ -144,7 +144,7 @@ def total_heat_load(time_array, heating_rate_array):
         return 0.0
     
     # Trapezoidal integration
-    Q_total = np.trapz(heating_rate_array, time_array)
+    Q_total = trapezoid(heating_rate_array, time_array)
     
     return max(Q_total, 0.0)
 
